@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DormLaundry — Campus Laundry Platform</title>
+  <link rel="stylesheet" href="style.css?v=20261112e">
+  <link rel="icon" href="icons/icon.svg">
+  <!-- PWA Capabilities -->
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DormLaundry">
+  <link rel="apple-touch-icon" href="icons/icon.svg">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Clean Minimalist Navbar -->
+    <header class="navbar">
+      <div class="nav-brand" onclick="window.location.reload()">
+        <span class="brand-name">DormLaundry</span>
+      </div>
+
+      <!-- Facility Status Pills: HIDDEN by default, shown ONLY after login -->
+      <div id="nav-status-pills" class="nav-status-pills" style="display: none;">
+        <div id="nav-water-pill" class="status-pill water-ok">
+         <span id="water-status-text">Water Supply: Normal</span>
+        </div>
+        <div id="nav-gender-pill" class="status-pill gender-pill">
+          <span id="gender-policy-text">All Residents Allowed</span>
+        </div>
+      </div>
+
+      <!-- User Profile & Navigation Actions -->
+      <div class="nav-actions">
+        <!-- PWA Install Button (revealed when installable) -->
+        <button id="btn-pwa-install" class="pwa-install-pill" style="display: none;" onclick="triggerPwaInstall()">
+          📲 Install App
+        </button>
+
+        <!-- User Profile Pill (Visible ONLY when logged in) -->
+        <div id="user-profile-section" style="display: none;">
+          <div class="user-badge">
+            <div class="user-avatar" id="user-avatar-initial">S</div>
+            <span id="user-display-name">Student</span>
+            <button class="btn btn-outline btn-sm" onclick="logout()" title="Logout"> Logout</button>
+          </div>
+        </div>
+
+        <!-- Institutional Tag when logged out -->
+        <div id="nav-guest-tag" style="font-size: 0.8rem; color: var(--text-dim); display: flex; align-items: center; gap: 0.4rem;">
+          <span>🛡️</span> <span>PCCOE Pune Hostel</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content">
+      <!-- Notices Strip (Shown ONLY after login if announcements exist) -->
+      <section id="notices-section" class="notices-strip" style="display: none;">
+        <div class="notice-card" id="latest-notice-card">
+          <div class="notice-icon">📢</div>
+          <div class="notice-body">
+            <h4 id="notice-headline">Hostel Notice</h4>
+            <p id="notice-detail">Notice content goes here...</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============================================================
+           0. PRIMARY SCREEN: CLEAN CENTERED AUTHENTICATION PORTAL
+           (Visible ONLY when not logged in)
+           ============================================================ -->
+      <div id="auth-portal-section" class="auth-wrapper">
+        <div class="portal-card">
+          <div class="portal-header">
+            <div></div>
+            <h2>DormLaundry Portal</h2>
+            <p>Smart Campus Hostel Laundry Platform</p>
+          </div>
+
+          <!-- Main Role Tabs: Student vs Warden -->
+          <div class="portal-tabs">
+            <button id="tab-btn-student" class="portal-tab-btn active" onclick="selectAuthRole('STUDENT')">
+               Resident Student
+            </button>
+            <button id="tab-btn-admin" class="portal-tab-btn" onclick="selectAuthRole('ADMIN')">
+               Hostel Warden / Admin
+            </button>
+          </div>
+
+          <!-- In-Card Error & Success Banners -->
+          <div id="auth-error-banner" class="auth-error-box" style="display: none;">
+            <span style="font-size: 1.25rem;">⚠️</span>
+            <div id="auth-error-msg">Registration denied: You must use your college email ending with @pccoepune.org</div>
+          </div>
+
+          <div id="auth-success-banner" class="auth-success-box" style="display: none;">
+            <span style="font-size: 1.25rem;">✅</span>
+            <div id="auth-success-msg">Verification OTP dispatched! Check terminal console.</div>
+          </div>
+
+          <!-- ==================== STUDENT AUTH FLOW ==================== -->
+          <div id="student-auth-panel">
+            <div class="sub-toggle">
+              <span id="toggle-student-login" class="active" onclick="toggleStudentSubMode('LOGIN')">Sign In (OTP)</span>
+              <span style="color: var(--text-dim);">|</span>
+              <span id="toggle-student-register" onclick="toggleStudentSubMode('REGISTER')">New Registration</span>
+            </div>
+
+            <!-- Student Login (OTP) Form -->
+            <form id="student-login-form" onsubmit="event.preventDefault(); requestStudentLoginOtp();">
+              <div class="form-group">
+                <label class="form-label" style="text-align: left;">Institutional Email</label>
+                <input type="email" id="student-login-email" class="form-control" placeholder="name@pccoepune.org" required autocomplete="email">
+                <div id="student-login-email-feedback" class="field-feedback" style="display: none;"></div>
+              </div>
+
+              <!-- OTP input container (revealed after OTP is sent) -->
+              <div id="student-login-otp-box" style="display: none;">
+                <div class="form-group">
+                  <label class="form-label" style="text-align: left;">6-Digit OTP Code</label>
+                  <input type="text" id="student-login-otp" class="form-control" maxlength="6" placeholder="123456" style="letter-spacing: 6px; font-size: 1.25rem; text-align: center;">
+                  <p style="font-size: 0.75rem; color: #38bdf8; text-align: left; margin-top: 0.35rem;">
+                    (Check your Spring Boot terminal console for local OTP)
+                  </p>
+                </div>
+              </div>
+
+              <button type="submit" id="btn-student-login-submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem; height: 42px;">
+                📩 Get Verification Code (OTP)
+              </button>
+            </form>
+
+            <!-- Student Register Form -->
+            <form id="student-register-form" style="display: none;" onsubmit="event.preventDefault(); submitStudentRegister();">
+              <div class="form-group">
+                <label class="form-label" style="text-align: left;">Full Name</label>
+                <input type="text" id="student-reg-name" class="form-control" placeholder="Ankita Chigare" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" style="text-align: left;">College Email (@pccoepune.org)</label>
+                <input type="email" id="student-reg-email" class="form-control" placeholder="ankita@pccoepune.org" required autocomplete="email">
+                <div id="student-reg-email-feedback" class="field-feedback" style="display: none;"></div>
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label" style="text-align: left;">Room No.</label>
+                  <input type="text" id="student-reg-room" class="form-control" placeholder="B-204">
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label" style="text-align: left;">Gender</label>
+                  <select id="student-reg-gender" class="form-control">
+                    <option value="FEMALE">Female (Girls' Hostel)</option>
+                    <option value="MALE">Male (Boys' Hostel)</option>
+                    <option value="OTHER">Other</option>
+                  </select>
+                </div>
+              </div>
+
+              <button type="submit" id="btn-student-reg-submit" class="btn btn-primary" style="width: 100%; margin-top: 0.5rem; height: 42px;">
+                 Register & Send OTP
+              </button>
+            </form>
+
+            <div class="divider-with-text"><span>or 1-click quick test</span></div>
+
+            <button type="button" class="btn btn-outline" style="width: 100%;" onclick="quickLoginDemo('STUDENT')">
+              ⚡ Instant Demo Student Login (Ankita)
+            </button>
+          </div>
+
+          <!-- ==================== ADMIN AUTH FLOW ==================== -->
+          <div id="admin-auth-panel" style="display: none;">
+            <div class="sub-toggle">
+              <span id="toggle-admin-login" class="active" onclick="toggleAdminSubMode('LOGIN')">Warden Sign In</span>
+              <span style="color: var(--text-dim);">|</span>
+              <span id="toggle-admin-register" onclick="toggleAdminSubMode('REGISTER')">Staff Registration</span>
+            </div>
+
+            <!-- Admin Sign In Form -->
+            <form id="admin-login-form" onsubmit="event.preventDefault(); submitAdminLogin();">
+              <div class="form-group">
+                <label class="form-label" style="text-align: left;">Warden / Staff Email</label>
+                <input type="email" id="admin-login-email" class="form-control" value="warden@pccoepune.org" required>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; margin-top: 0.5rem;">
+                 Enter Warden Control Deck
+              </button>
+            </form>
+
+            <!-- Admin Register Form -->
+            <form id="admin-register-form" style="display: none;" onsubmit="event.preventDefault(); submitAdminRegister();">
+              <div class="form-group">
+                <label class="form-label" style="text-align: left;">Staff Full Name</label>
+                <input type="text" id="admin-reg-name" class="form-control" placeholder="Rector / Warden Name" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" style="text-align: left;">Official College Email (@pccoepune.org)</label>
+                <input type="email" id="admin-reg-email" class="form-control" placeholder="warden@pccoepune.org" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" style="text-align: left;">Staff Authorization Passcode</label>
+                <input type="password" id="admin-reg-code" class="form-control" placeholder="Default: admin123" required>
+                <p style="font-size: 0.72rem; color: var(--text-dim); text-align: left; margin-top: 0.25rem;">
+                  (Default Security Key: <code>admin123</code>)
+                </p>
+              </div>
+
+              <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; margin-top: 0.5rem;">
+                Register as Hostel Admin
+              </button>
+            </form>
+
+            <div class="divider-with-text"><span>or 1-click test</span></div>
+
+            <button type="button" class="btn btn-outline" style="width: 100%;" onclick="quickLoginDemo('ADMIN')">
+              Demo Admin Login (Warden)
+            </button>
+          </div>
+
+          <div class="portal-footer-tag">
+             Institutional Domain Gated (@pccoepune.org)
+          </div>
+        </div>
+      </div>
+
+      <!-- ============================================================
+           1. STUDENT DASHBOARD (Visible ONLY when logged in as STUDENT)
+           ============================================================ -->
+      <div id="student-dashboard" style="display: none;">
+        <!-- Stats Summary -->
+        <div class="stats-grid">
+          <div class="glass-card stat-box">
+            <div class="stat-icon stat-icon-quota">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+            </div>
+            <div class="stat-data">
+              <h5>Weekly Quota</h5>
+              <div class="stat-val" id="student-quota-val">0 / 3 Used</div>
+              <div id="student-quota-sub" class="stat-sub">3 slots available this week</div>
+            </div>
+          </div>
+
+          <div class="glass-card stat-box">
+            <div class="stat-icon stat-icon-water">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+              </svg>
+            </div>
+            <div class="stat-data">
+              <h5>Facility Water</h5>
+              <div class="stat-val" id="student-water-val">Normal</div>
+              <div class="stat-sub">Hostel plumbing active</div>
+            </div>
+          </div>
+
+          <div class="glass-card stat-box">
+            <div class="stat-icon stat-icon-gender">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="9" cy="7" r="4"></circle>
+                <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+              </svg>
+            </div>
+            <div class="stat-data">
+              <h5>Hostel Policy</h5>
+              <div class="stat-val" id="student-gender-val">Open To All</div>
+              <div class="stat-sub">All residents permitted</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Quick-Commerce Redirects: Instant Hostel Laundry Essentials -->
+        <section class="glass-card qcommerce-card" style="margin-bottom: 2rem;">
+          <div class="qcommerce-header">
+            <div class="qcommerce-title-box">
+              <span class="qcommerce-icon">⚡</span>
+              <div>
+                <h4 style="margin: 0; font-size: 1rem; font-weight: 600;">Running Low on Detergent or Fabric Softener?</h4>
+                <p style="margin: 0.2rem 0 0 0; font-size: 0.8rem; color: var(--text-muted);">
+                  Quick-commerce delivery straight to your hostel gate in 10 minutes:
+                </p>
+              </div>
+            </div>
+            <span class="badge-qcommerce">⚡ 10-Min Quick-Commerce</span>
+          </div>
+          <div class="qcommerce-grid">
+            <a href="https://blinkit.com/s/?q=laundry+detergent" target="_blank" rel="noopener noreferrer" class="qcom-btn qcom-blinkit">
+              <span class="qcom-tag">🟡 Blinkit</span>
+              <span class="qcom-sub">Detergent & Comfort ↗</span>
+            </a>
+            <a href="https://www.zeptonow.com/search?query=laundry+detergent" target="_blank" rel="noopener noreferrer" class="qcom-btn qcom-zepto">
+              <span class="qcom-tag">🟣 Zepto</span>
+              <span class="qcom-sub">Surf Excel, Ariel, Tide ↗</span>
+            </a>
+            <a href="https://www.swiggy.com/instamart/search?query=detergent" target="_blank" rel="noopener noreferrer" class="qcom-btn qcom-instamart">
+              <span class="qcom-tag">🟠 Instamart</span>
+              <span class="qcom-sub">Liquid Detergent & Pods ↗</span>
+            </a>
+            <a href="https://www.amazon.in/s?k=laundry+detergent+surf+excel" target="_blank" rel="noopener noreferrer" class="qcom-btn qcom-amazon">
+              <span class="qcom-tag">🔵 Amazon</span>
+              <span class="qcom-sub">Laundry Bags & Clips ↗</span>
+            </a>
+          </div>
+        </section>
+
+        <!-- Live Machine Cycle Hub (Revealed when a machine is started/active) -->
+        <section id="active-cycle-hud" class="active-cycle-hud" style="display: none;"></section>
+
+        <!-- Available Machine Finder & Booking -->
+        <section id="finder-section" class="glass-card" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🔍 Find & Reserve an Available Washer</h3>
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Select your preferred laundry time slot below or click a quick preset.
+              </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+              <!-- Auto-Refreshing Slot Grid Pill -->
+              <div class="live-refresh-badge active" id="auto-refresh-toggle" onclick="toggleAutoRefresh()" title="Click to pause or resume real-time slot grid refresh">
+                <span class="pulse-dot"></span>
+                <span>Auto-Refresh: <b id="auto-refresh-state">ON (20s)</b></span>
+              </div>
+              <span style="font-size: 0.8rem; color: var(--text-muted); display: none;" class="desktop-only">Cycle: 60m</span>
+            </div>
+          </div>
+
+          <!-- Quick Presets Toolbar -->
+          <div class="time-presets-wrapper">
+            <div class="presets-row">
+              <span class="presets-label">⚡ Presets:</span>
+              <button type="button" class="preset-chip" onclick="setSlotPreset('NOW')">⚡ Start Now</button>
+              <button type="button" class="preset-chip" onclick="setSlotPreset('PLUS1')">🕒 In 1 Hour</button>
+              <button type="button" class="preset-chip" onclick="setSlotPreset('EVENING')"> Tonight (8 PM)</button>
+              <button type="button" class="preset-chip" onclick="setSlotPreset('TOMORROW')"> Tomorrow (9 AM)</button>
+            </div>
+            <div class="presets-row">
+              <span class="presets-label">⏱️ Duration:</span>
+              <button type="button" id="dur-chip-60" class="preset-chip active" onclick="setDurationPreset(60)">60 Mins</button>
+              <button type="button" id="dur-chip-45" class="preset-chip" onclick="setDurationPreset(45)">45 Mins</button>
+              <button type="button" id="dur-chip-90" class="preset-chip" onclick="setDurationPreset(90)">90 Mins</button>
+              <button type="button" id="dur-chip-120" class="preset-chip" onclick="setDurationPreset(120)">120 Mins</button>
+            </div>
+          </div>
+
+          <form id="finder-form" onsubmit="event.preventDefault(); searchAvailableWashers();">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label" style="display: flex; justify-content: space-between;">
+                  <span>Start Time</span>
+                  <span style="font-size: 0.75rem; color: #a855f7;">(Click to edit / pick)</span>
+                </label>
+                <input type="datetime-local" id="finder-start" class="form-control" required
+                       onclick="try{this.showPicker()}catch(e){}"
+                       onchange="syncEndTime()">
+              </div>
+
+              <div class="form-group">
+                <label class="form-label" style="display: flex; justify-content: space-between;">
+                  <span>End Time</span>
+                  <span style="font-size: 0.75rem; color: #38bdf8;">(Auto-synced or custom)</span>
+                </label>
+                <input type="datetime-local" id="finder-end" class="form-control" required
+                       onclick="try{this.showPicker()}catch(e){}">
+              </div>
+
+              <div class="form-group" style="display: flex; align-items: flex-end;">
+                <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px;">
+                   Search Free Washers
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Free Washers Grid -->
+          <div id="available-machines-container" style="margin-top: 1.5rem;">
+            <div style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+              Select a start and end time above to search for unoccupied washing machines.
+            </div>
+          </div>
+        </section>
+
+        <!-- Student's Personal Bookings -->
+        <section id="my-bookings-section" class="glass-card section-bookings" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <h3 class="card-title">📋 My Reservations & Active Cycles</h3>
+            <button class="btn btn-outline btn-sm" onclick="loadMyBookings()">🔄 Refresh</button>
+          </div>
+
+          <div id="my-bookings-container">
+            <div style="text-align: center; color: var(--text-muted); padding: 2rem;">
+              You have no active laundry bookings. Use the finder above to reserve your slot!
+            </div>
+          </div>
+        </section>
+
+        <!-- Complaint & Issue Ticketing (Student) -->
+        <section id="student-complaint-section" class="glass-card" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🚨 Report Washer Breakdown / Complaint Ticket</h3>
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Encountered a machine malfunction, water leakage, or detergent spill? Raise a ticket for the hostel warden.
+              </p>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadMyComplaints()">🔄 Refresh Tickets</button>
+          </div>
+
+          <form id="complaint-form" onsubmit="event.preventDefault(); submitComplaint();" style="margin-bottom: 1.5rem;">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Issue Category</label>
+                <select id="complaint-category" class="form-control" required>
+                  <option value="MACHINE_MALFUNCTION">⚠️ Washer Breakdown / Machine Error</option>
+                  <option value="WATER_LEAKAGE">🚰 Water Leakage / Low Pressure</option>
+                  <option value="DETERGENT_SPILL">🧼 Detergent Spill / Drum Dirty</option>
+                  <option value="SLOT_DISPUTE">👥 Slot Dispute / Unattended Clothes</option>
+                  <option value="GENERAL_CLEANLINESS">🧹 Laundry Room Cleanliness</option>
+                  <option value="OTHER">❓ Other Concern</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Associated Machine (Optional)</label>
+                <select id="complaint-machine" class="form-control">
+                  <option value="">-- None / General Laundry Area --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Issue Summary / Title</label>
+              <input type="text" id="complaint-title" class="form-control" placeholder="e.g. Washer-03 stops mid-cycle with Error E04" required>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Detailed Description</label>
+              <textarea id="complaint-desc" class="form-control" rows="2" placeholder="Describe the issue so the warden or technician can resolve it quickly..." required></textarea>
+            </div>
+
+            <button type="submit" id="btn-submit-complaint" class="btn btn-primary">
+              🎫 Submit Issue Ticket
+            </button>
+          </form>
+
+          <div>
+            <h4 style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.75rem;">My Submitted Tickets & Warden Updates</h4>
+            <div id="my-complaints-list">
+              <div style="text-align: center; color: var(--text-muted); padding: 1.5rem;">
+                No issue tickets submitted yet.
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ============================================================
+           2. ADMIN CONTROL DECK (Visible ONLY when logged in as ADMIN)
+           ============================================================ -->
+      <div id="admin-dashboard" style="display: none;">
+        <!-- Emergency Master Controls -->
+        <section id="admin-emergency-section" class="glass-card section-emergency" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <h3 class="card-title"> Facility Emergency Controls & Policies</h3>
+            <span class="status-badge badge-emergency-pill">Warden Authority</span>
+          </div>
+
+          <div class="form-row" style="margin-bottom: 1.25rem;">
+            <!-- Water Outage Toggle -->
+            <div class="toggle-switch-card">
+              <div class="switch-label">
+                <h4>Water Supply Master Switch</h4>
+                <p>Toggle off to lock all washers during plumbing emergencies</p>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="admin-water-switch" checked onchange="handleWaterToggle(this.checked)">
+                <span class="slider"></span>
+              </label>
+            </div>
+
+            <!-- Gender Slot Switcher -->
+            <div class="form-group">
+              <label class="form-label">Active Gender Slot Policy</label>
+              <select id="admin-gender-policy" class="form-control">
+                <option value="ALL">👥 Open to All Residents</option>
+                <option value="GIRLS_ONLY">♀️ Girls' Laundry Timing Only</option>
+                <option value="BOYS_ONLY">♂️ Boys' Laundry Timing Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Water Outage Notice Message (Visible on Failure)</label>
+              <input type="text" id="admin-water-reason" class="form-control" placeholder="e.g. Tank cleaning until 5:00 PM">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Gender Policy Message (Reason for Rejection)</label>
+              <input type="text" id="admin-gender-message" class="form-control" placeholder="e.g. Girls' priority hours active (4 PM - 8 PM)">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Max Weekly Bookings / Student</label>
+              <input type="number" id="admin-weekly-quota" class="form-control" min="1" max="10" value="3">
+            </div>
+          </div>
+
+          <button class="btn btn-primary" onclick="saveAdminFacilityConfig()">
+             Save & Apply Facility Policy
+          </button>
+        </section>
+
+        <!-- Digital Noticeboard Publisher -->
+        <section id="admin-notices-section" class="glass-card section-notices" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <h3 class="card-title">📢 Post Announcement / Notice</h3>
+          </div>
+
+          <form id="notice-form" onsubmit="event.preventDefault(); publishNotice();">
+            <div class="form-row">
+              <div class="form-group" style="flex: 1;">
+                <label class="form-label">Notice Title</label>
+                <input type="text" id="notice-title-input" class="form-control" placeholder="e.g. Weekend Laundry Timing Extended" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Notice Content</label>
+              <textarea id="notice-content-input" class="form-control" rows="2" placeholder="Write full details for students..." required></textarea>
+            </div>
+
+            <button type="submit" class="btn btn-primary">
+               Publish to Student Dashboard
+            </button>
+          </form>
+
+          <div style="margin-top: 1.5rem;">
+            <h4 style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.75rem;">Active Announcements</h4>
+            <div id="admin-notices-list">Loading notices...</div>
+          </div>
+        </section>
+
+        <!-- Fleet Manager & Add Washer -->
+        <section id="admin-fleet-section" class="glass-card section-fleet" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <h3 class="card-title"> Washing Machines</h3>
+          </div>
+
+          <!-- Add Machine Mini Form -->
+          <form id="add-machine-form" onsubmit="event.preventDefault(); addNewMachine();" style="margin-bottom: 1.5rem;">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Machine Identifier</label>
+                <input type="text" id="new-machine-number" class="form-control" placeholder="e.g. Washer-06" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Hostel Floor / Block</label>
+                <input type="text" id="new-machine-block" class="form-control" placeholder="e.g. Floor 2, Block A" required>
+              </div>
+
+              <div class="form-group">
+                <label class="form-label">Operational Notes</label>
+                <input type="text" id="new-machine-notes" class="form-control" placeholder="e.g. Heavy load 8kg capacity">
+              </div>
+
+              <div class="form-group" style="display: flex; align-items: flex-end;">
+                <button type="submit" class="btn btn-success" style="width: 100%; height: 42px;">
+                  ➕ Onboard Washer
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Fleet List with Status Toggle -->
+          <div id="admin-fleet-table-container">Loading fleet...</div>
+        </section>
+
+        <!-- Master Schedule: All Residents' Laundry Bookings & Force-Release Control -->
+        <section id="admin-roster-section" class="glass-card section-roster" style="margin-bottom: 2rem;">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">📋 Master Schedule: All Residents' Laundry Bookings</h3>
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadAdminGlobalBookings()">🔄 Refresh Roster</button>
+          </div>
+
+          <div id="admin-bookings-table-container">Loading all reservations...</div>
+        </section>
+
+        <!-- Admin Complaint & Issue Resolution Dashboard -->
+        <section id="admin-complaints-section" class="glass-card section-complaints">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">🛠️ Resident Issue & Complaint Tickets</h3>
+              <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem;">
+                Review student breakdown reports, update work status, and publish resolution notes.
+              </p>
+            </div>
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <select id="admin-complaint-filter" class="form-control" style="font-size: 0.82rem; height: 34px;" onchange="loadAdminComplaints()">
+                <option value="">All Tickets</option>
+                <option value="OPEN">🟡 Open Tickets</option>
+                <option value="IN_PROGRESS">🔵 In Progress</option>
+                <option value="RESOLVED">🟢 Resolved</option>
+                <option value="DISMISSED">⚪ Dismissed</option>
+              </select>
+              <button class="btn btn-outline btn-sm" onclick="loadAdminComplaints()">🔄 Refresh</button>
+            </div>
+          </div>
+
+          <div id="admin-complaints-container">Loading tickets...</div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <!-- Reschedule Booking Modal -->
+  <div id="reschedule-modal-overlay" class="reschedule-modal-overlay" style="display: none;">
+    <div class="reschedule-modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h3 style="font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
+          Reschedule Laundry Slot
+        </h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeRescheduleModal()" style="border-radius: 50%; width: 32px; height: 32px; padding: 0;">✕</button>
+      </div>
+
+      <p id="reschedule-modal-desc" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">
+        Change the date and time for your washer reservation:
+      </p>
+
+      <form id="reschedule-form" onsubmit="event.preventDefault(); submitRescheduleBooking();">
+        <input type="hidden" id="reschedule-booking-id">
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">New Start Time</label>
+          <input type="datetime-local" id="reschedule-start" class="form-control" required
+                 onclick="try{this.showPicker()}catch(e){}"
+                 onchange="syncRescheduleEndTime()">
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label">New End Time</label>
+          <input type="datetime-local" id="reschedule-end" class="form-control" required
+                 onclick="try{this.showPicker()}catch(e){}">
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeRescheduleModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary"> Save New Time</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Admin Complaint Resolution Modal -->
+  <div id="resolve-modal-overlay" class="reschedule-modal-overlay" style="display: none;">
+    <div class="reschedule-modal">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem;">
+        <h3 style="font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem; font-weight: 600;">
+          Update Ticket Status & Remarks
+        </h3>
+        <button type="button" class="btn btn-outline btn-sm" onclick="closeResolveModal()" style="border-radius: 50%; width: 32px; height: 32px; padding: 0;">✕</button>
+      </div>
+
+      <p id="resolve-modal-desc" style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">
+        Update status for ticket:
+      </p>
+
+      <form id="resolve-form" onsubmit="event.preventDefault(); submitComplaintResolution();">
+        <input type="hidden" id="resolve-complaint-id">
+
+        <div class="form-group" style="margin-bottom: 1rem;">
+          <label class="form-label">New Status</label>
+          <select id="resolve-status" class="form-control" required>
+            <option value="IN_PROGRESS">🔵 In Progress (Technician Assigned)</option>
+            <option value="RESOLVED">🟢 Resolved (Work Completed)</option>
+            <option value="DISMISSED">⚪ Dismissed (Invalid / No Action Needed)</option>
+            <option value="OPEN">🟡 Reopen as Open</option>
+          </select>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 1.5rem;">
+          <label class="form-label">Warden / Resolution Remarks (Visible to Student)</label>
+          <textarea id="resolve-remarks" class="form-control" rows="3" placeholder="e.g. Technician serviced the motor and cleared filter. Washer is ready for use." required></textarea>
+        </div>
+
+        <div style="display: flex; gap: 0.75rem; justify-content: flex-end;">
+          <button type="button" class="btn btn-outline" onclick="closeResolveModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Ticket Status</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification Center -->
+  <div id="toast-container"></div>
+
+  <!-- Frontend Logic Scripts -->
+  <script src="app.js?v=20261112e"></script>
+</body>
+</html>

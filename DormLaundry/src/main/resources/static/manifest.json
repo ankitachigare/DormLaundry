@@ -1,0 +1,20 @@
+{
+  "name": "DormLaundry — Campus Laundry Platform",
+  "short_name": "DormLaundry",
+  "description": "Smart Hostel Laundry Scheduling, Live Machine Tracking & Operations Management Platform",
+  "start_url": "/",
+  "id": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#4f46e5",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["lifestyle", "productivity", "utilities"]
+}

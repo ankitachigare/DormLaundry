@@ -1,0 +1,34 @@
+# Root .gitignore for DormLaundry
+
+# Maven build outputs
+target/
+DormLaundry/target/
+*.jar
+*.war
+*.class
+
+# IntelliJ IDEA
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# Eclipse
+.apt_generated/
+.classpath
+.factorypath
+.project
+.settings/
+.springBeans
+.sts4-cache/
+
+# VS Code
+.vscode/
+
+# Postman workspace cache
+.postman/
+
+# OS generated files
+.DS_Store
+Thumbs.db
