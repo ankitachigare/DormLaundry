@@ -1140,6 +1140,15 @@ input:checked + .slider:before {
   font-weight: 600;
 }
 
+.divider {
+  display: block;
+  height: 1px;
+  background-color: var(--border-subtle);
+  margin: 1.25rem 0;
+  width: 100%;
+  border: none;
+}
+
 .divider-with-text {
   display: flex;
   align-items: center;

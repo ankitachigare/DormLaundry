@@ -86,7 +86,7 @@
                Resident Student
             </button>
             <button id="tab-btn-admin" class="portal-tab-btn" onclick="selectAuthRole('ADMIN')">
-               Hostel Warden / Admin
+               Hostel Warden
             </button>
           </div>
 
@@ -123,7 +123,7 @@
                   <label class="form-label" style="text-align: left;">6-Digit OTP Code</label>
                   <input type="text" id="student-login-otp" class="form-control" maxlength="6" placeholder="123456" style="letter-spacing: 6px; font-size: 1.25rem; text-align: center;">
                   <p style="font-size: 0.75rem; color: #38bdf8; text-align: left; margin-top: 0.35rem;">
-                    (Check your Spring Boot terminal console for local OTP)
+                    (Check your mailbox.)
                   </p>
                 </div>
               </div>
@@ -157,7 +157,6 @@
                   <select id="student-reg-gender" class="form-control">
                     <option value="FEMALE">Female (Girls' Hostel)</option>
                     <option value="MALE">Male (Boys' Hostel)</option>
-                    <option value="OTHER">Other</option>
                   </select>
                 </div>
               </div>
@@ -167,10 +166,10 @@
               </button>
             </form>
 
-            <div class="divider-with-text"><span>or 1-click quick test</span></div>
+            <div class="divider"></div>
 
             <button type="button" class="btn btn-outline" style="width: 100%;" onclick="quickLoginDemo('STUDENT')">
-              ⚡ Instant Demo Student Login (Ankita)
+               Instant Demo Student Login
             </button>
           </div>
 
@@ -219,8 +218,7 @@
               </button>
             </form>
 
-            <div class="divider-with-text"><span>or 1-click test</span></div>
-
+            <div class="divider"></div>
             <button type="button" class="btn btn-outline" style="width: 100%;" onclick="quickLoginDemo('ADMIN')">
               Demo Admin Login (Warden)
             </button>
@@ -262,7 +260,7 @@
             <div class="stat-data">
               <h5>Facility Water</h5>
               <div class="stat-val" id="student-water-val">Normal</div>
-              <div class="stat-sub">Hostel plumbing active</div>
+              <div class="stat-sub">Water supply is normal</div>
             </div>
           </div>
 
@@ -414,7 +412,7 @@
             <div>
               <h3 class="card-title">🚨 Report Washer Breakdown / Complaint Ticket</h3>
               <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 0.2rem;">
-                Encountered a machine malfunction, water leakage, or detergent spill? Raise a ticket for the hostel warden.
+                Encountered a machine malfunction, water leakage, or detergent spill? Raise a ticket for the hostel warden to resolve your isssue.
               </p>
             </div>
             <button class="btn btn-outline btn-sm" onclick="loadMyComplaints()">🔄 Refresh Tickets</button>
@@ -425,12 +423,12 @@
               <div class="form-group">
                 <label class="form-label">Issue Category</label>
                 <select id="complaint-category" class="form-control" required>
-                  <option value="MACHINE_MALFUNCTION">⚠️ Washer Breakdown / Machine Error</option>
-                  <option value="WATER_LEAKAGE">🚰 Water Leakage / Low Pressure</option>
-                  <option value="DETERGENT_SPILL">🧼 Detergent Spill / Drum Dirty</option>
-                  <option value="SLOT_DISPUTE">👥 Slot Dispute / Unattended Clothes</option>
-                  <option value="GENERAL_CLEANLINESS">🧹 Laundry Room Cleanliness</option>
-                  <option value="OTHER">❓ Other Concern</option>
+                  <option value="MACHINE_MALFUNCTION"> Washer Breakdown / Machine Error</option>
+                  <option value="WATER_LEAKAGE"> Water Leakage / Low Pressure</option>
+                  <option value="DETERGENT_SPILL"> Detergent Spill / Drum Dirty</option>
+                  <option value="SLOT_DISPUTE"> Slot Dispute / Unattended Clothes</option>
+                  <option value="GENERAL_CLEANLINESS"> Laundry Room Cleanliness</option>
+                  <option value="OTHER"> Other Concern</option>
                 </select>
               </div>
 
@@ -484,7 +482,7 @@
             <div class="toggle-switch-card">
               <div class="switch-label">
                 <h4>Water Supply Master Switch</h4>
-                <p>Toggle off to lock all washers during plumbing emergencies</p>
+                <p>Toggle off to lock all washers during water shortage or any other emergencies</p>
               </div>
               <label class="switch">
                 <input type="checkbox" id="admin-water-switch" checked onchange="handleWaterToggle(this.checked)">
@@ -505,30 +503,30 @@
 
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label">Water Outage Notice Message (Visible on Failure)</label>
+              <label class="form-label">Water Outage Notice Message</label>
               <input type="text" id="admin-water-reason" class="form-control" placeholder="e.g. Tank cleaning until 5:00 PM">
             </div>
 
             <div class="form-group">
-              <label class="form-label">Gender Policy Message (Reason for Rejection)</label>
-              <input type="text" id="admin-gender-message" class="form-control" placeholder="e.g. Girls' priority hours active (4 PM - 8 PM)">
+              <label class="form-label">Genderwise Timing Policy Message</label>
+              <input type="text" id="admin-gender-message" class="form-control" placeholder="e.g. Girls' washing hours active (4 PM - 8 PM)">
             </div>
 
             <div class="form-group">
-              <label class="form-label">Max Weekly Bookings / Student</label>
+              <label class="form-label">Max Weekly Bookings Per Student</label>
               <input type="number" id="admin-weekly-quota" class="form-control" min="1" max="10" value="3">
             </div>
           </div>
 
           <button class="btn btn-primary" onclick="saveAdminFacilityConfig()">
-             Save & Apply Facility Policy
+             Save & Apply Facility Policy Changes
           </button>
         </section>
 
         <!-- Digital Noticeboard Publisher -->
         <section id="admin-notices-section" class="glass-card section-notices" style="margin-bottom: 2rem;">
           <div class="card-header">
-            <h3 class="card-title">📢 Post Announcement / Notice</h3>
+            <h3 class="card-title">📢 Post Announcement Or Notice</h3>
           </div>
 
           <form id="notice-form" onsubmit="event.preventDefault(); publishNotice();">
@@ -570,7 +568,7 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label">Hostel Floor / Block</label>
+                <label class="form-label">Hostel Floor Or Block</label>
                 <input type="text" id="new-machine-block" class="form-control" placeholder="e.g. Floor 2, Block A" required>
               </div>
 
@@ -696,7 +694,7 @@
         </div>
 
         <div class="form-group" style="margin-bottom: 1.5rem;">
-          <label class="form-label">Warden / Resolution Remarks (Visible to Student)</label>
+          <label class="form-label">Ticket Resolution Remarks</label>
           <textarea id="resolve-remarks" class="form-control" rows="3" placeholder="e.g. Technician serviced the motor and cleared filter. Washer is ready for use." required></textarea>
         </div>
 
