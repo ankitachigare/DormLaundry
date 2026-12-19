@@ -1,72 +1,100 @@
-# 🧺 DormLaundry — Smart Campus Hostel Laundry Platform
+# DormLaundry
 
-[![Java](https://img.shields.io/badge/Java-25-orange.svg)](https://openjdk.org/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-Web%20%7C%20JPA-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![PostgreSQL](https://img.shields.io/badge/Database-PostgreSQL-blue.svg)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Deployment-Docker%20%7C%20Render-blue.svg)](https://render.com/)
-[![PWA](https://img.shields.io/badge/PWA-Ready-purple.svg)](https://web.dev/progressive-web-apps/)
-
-An enterprise-grade, real-time campus hostel laundry scheduling and fleet management platform engineered for institutional dormitories.
+Smart Hostel Laundry Scheduling & Operations Management Platform built with **Spring Boot**, **PostgreSQL**, and **Spring Data JPA**.
 
 ---
 
-## 🌟 Key Features
+## Features
 
-### 📋 Operations & Scheduling
-- **🔍 Smart Slot Finder**: Dynamic 45, 60, 90, and 120-minute cycle duration finder with instant conflict detection.
-- **⚡ Live Machine Cycle HUD**: Real-time washing progress countdown with check-in verification.
-- **🔄 Auto-Refreshing Slot Grid**: Real-time live status updates (every 20s) so students always see true machine availability.
-- **⏳ Automated Cancellation Flow**: 10-minute grace period enforcement after slot start time — automatic release of unattended washers to prevent hoarding.
-
-### 🛡️ Administration & Policies
-- **🚨 Facility Emergency Master Switch**: Instant water supply lockout during plumbing emergencies.
-- **👥 Dynamic Gender Timings**: Configurable priority slot windows (Girls' hours, Boys' hours, Open to All).
-- **📢 Digital Campus Noticeboard**: Warden announcement dispatch system.
-- **🛠️ Fleet & Machine Management**: Add washers, inspect capacity notes, and toggle operational status.
-
-### 🎫 Issue & Complaint Ticketing (New)
-- **Student Ticket Submission**: Report washer malfunctions, water pressure drops, detergent spills, or cleanliness concerns with machine tagging.
-- **Admin Maintenance Dashboard**: Wardens can track issues across `OPEN`, `IN_PROGRESS`, `RESOLVED`, and `DISMISSED` statuses, post technician updates, and log resolution remarks.
-
-### ⚡ Quick-Commerce & Mobile (New)
-- **⚡ Instant Quick-Commerce**: Direct 10-minute delivery links to Blinkit, Zepto, Swiggy Instamart, and Amazon for detergents, pods, and laundry bags.
-- **📱 Progressive Web App (PWA)**: Installable to home screen on iOS, Android, and Desktop with offline static caching.
+- **College Email & OTP Authentication** — Domain-gated registration (`@pccoepune.org` configurable via `ALLOWED_DOMAIN`), 6-digit OTP verification with 10-minute expiry, and Resend email API integration (with console OTP fallback in local dev mode).
+- **Machine Inventory & Real-Time Availability** — Add washing machines, view operational machines, query machines available for a given time window, and toggle maintenance/operational status with notes.
+- **Slot Booking Engine with Concurrency Control** — Uses `PESSIMISTIC_WRITE` database locking and overlap detection to prevent double-booking race conditions.
+- **Gender & Schedule Policy Enforcement** — Admin-configurable gender access windows (`ALL`, `GIRLS_ONLY`, `BOYS_ONLY`) with custom policy messages.
+- **Weekly Fair-Usage Quota** — Configurable 7-day booking limit per resident (default: `3`).
+- **Global Water Outage Switch** — Admins can suspend new bookings and reschedules during water outages with a custom reason.
+- **Automated Booking Lifecycle Scheduler** — Background job running every 60 seconds to:
+  1. Auto-cancel no-show bookings if not checked in within 10 minutes of start time.
+  2. Transition checked-in `CONFIRMED` bookings to `IN_PROGRESS` at start time.
+  3. Auto-complete finished wash cycles past `endTime`.
+- **Complaint & Issue Ticketing** — Residents can file machine-specific or general complaints and track status; admins can update status (`RESOLVED`, `DISMISSED`, etc.) and add remarks.
+- **Laundry Notice Board** — Admins can post and deactivate facility notices visible to residents.
 
 ---
 
-## 🚀 Deployment on Render
+## Tech Stack
 
-This project includes multi-stage Dockerfiles ready for **Render**.
-
-### 1. Create a PostgreSQL Database on Render
-1. Go to your [Render Dashboard](https://dashboard.render.com/).
-2. Click **New +** → **PostgreSQL**.
-3. Set a name (e.g., `dormlaundry-db`), choose region, and select the **Free** tier.
-4. Once provisioned, copy the **Internal Database URL** (e.g., `postgres://user:password@dpg-...:5432/dormlaundry_db`).
-
-### 2. Deploy Web Service
-1. Click **New +** → **Web Service**.
-2. Connect your GitHub repository.
-3. Choose **Docker** as the Runtime environment.
-4. Set **Root Directory** to `DormLaundry` (or leave blank if deploying root Dockerfile).
-5. In **Environment Variables**, add:
-   - `DATABASE_URL`: Your Render Internal Database URL (starts with `postgres://...`)
-   - `ALLOWED_DOMAIN`: Your institutional domain (e.g. `pccoepune.org`)
-   - `MAIL_API_KEY`: *(Optional)* Your Resend API key (`re_...`) for real OTP emails
-   - `SENDER_EMAIL`: *(Optional)* `onboarding@resend.dev`
-6. Click **Deploy Web Service**!
+- **Java:** 25
+- **Framework:** Spring Boot `4.1.2` (`spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `spring-boot-starter-mail`)
+- **Database:** PostgreSQL (`org.postgresql:postgresql`)
+- **Utilities:** Lombok, Resend Email API (`https://api.resend.com`)
+- **Containerization:** Docker (`DormLaundry/Dockerfile`)
 
 ---
 
-## 💻 Local Development
+## Project Structure
+
+```text
+DormLaundry/
+└── DormLaundry/
+    ├── Dockerfile
+    ├── pom.xml
+    └── src/main/
+        ├── java/com/hostel/DormLaundry/
+        │   ├── controller/     # REST API endpoints (User, Machine, Booking, Complaint, Notice, Admin)
+        │   ├── service/        # Business logic, OTP email dispatch & lifecycle scheduler
+        │   ├── repository/     # Spring Data JPA repositories & custom JPQL queries
+        │   ├── entity/         # JPA entities & status enums
+        │   └── dto/            # Request/response payloads & validation
+        └── resources/
+            └── application.properties
+```
+
+---
+
+## API Overview
+
+| Controller | Base Path | Key Endpoints |
+|---|---|---|
+| `UserController` | `/api/v1/users` | `POST /register`, `POST /login-otp`, `POST /verify-otp`, `POST /resend-otp`, `GET /` |
+| `MachineController` | `/api/v1/machines` | `POST /`, `GET /`, `GET /available`, `PATCH /{machineId}/status` |
+| `BookingController` | `/api/v1/bookings` | `POST /`, `POST /{bookingId}/check-in`, `GET /user/{userId}`, `GET /machine/{machineId}`, `PATCH /{bookingId}/cancel`, `PATCH /{bookingId}/reschedule`, `POST /{bookingId}/complete` |
+| `ComplaintController` | `/api/v1/complaints` | `POST /`, `GET /my`, `GET /`, `PATCH /{id}/status` |
+| `NoticeController` | `/api/v1/notices` | `GET /` |
+| `AdminController` | `/api/v1/admin` | `GET /config`, `PUT /config`, `POST /notices`, `DELETE /notices/{noticeId}`, `GET /bookings`, `PATCH /bookings/{bookingId}/force-cancel` |
+
+---
+
+## Configuration & Local Setup
 
 ### Prerequisites
-- JDK 21 or 25
-- PostgreSQL running locally on port 5432 (`dormlaundry_db`)
+- **JDK 25**
+- **PostgreSQL** running locally (or a remote PostgreSQL URL)
+- **Maven** (or use the included `./mvnw` / `mvnw.cmd` wrapper)
 
-### Run Application
+### Environment Variables
+
+| Variable | Default | Description |
+|---|---|---|
+| `PORT` | `8080` | HTTP server port |
+| `DB_URL` | `jdbc:postgresql://localhost:5432/dormlaundry_db` | PostgreSQL JDBC URL |
+| `DB_USERNAME` | `postgres` | Database username |
+| `DB_PASSWORD` | `ankita` | Database password |
+| `ALLOWED_DOMAIN` | `pccoepune.org` | Allowed college email domain for registration/login |
+| `MAIL_API_KEY` | *(empty)* | Resend API key (`re_...`); if unset, OTPs print to console |
+| `SENDER_EMAIL` | `onboarding@resend.dev` | Sender email address for Resend |
+
+### Run Locally
+
 ```bash
 cd DormLaundry
 ./mvnw spring-boot:run
 ```
-Open [http://localhost:8080](http://localhost:8080) in your browser.
+
+On Windows PowerShell:
+
+```powershell
+cd DormLaundry
+.\mvnw.cmd spring-boot:run
+```
+
+The API will be available at `http://localhost:8080`.

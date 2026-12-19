@@ -13,7 +13,8 @@ import java.util.UUID;
 @Getter
 @Setter
 @NoArgsConstructor
-@AllArgsConstructor
+@AllArgsConstructor //as we have included @builder annotation here so it internally requires or uses
+//all arguments constuctor so writing that tag is also necessary. otherwise hibernate will give error.
 @Builder
 public class LaundryBooking {
 

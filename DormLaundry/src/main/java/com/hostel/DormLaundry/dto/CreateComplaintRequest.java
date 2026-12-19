@@ -13,7 +13,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CreateComplaintRequest {
+public class CreateComplaintRequest{
 
     @NotNull(message = "User ID is required")
     private UUID userId;
